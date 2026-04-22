@@ -1,0 +1,342 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+#wrap{padding:1rem 0;font-family:var(--font-mono),monospace;}
+
+#topbar{
+  background:#0a0f1e;
+  border-radius:10px;
+  padding:14px 18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:14px;
+  border:1px solid #1a3a5c;
+}
+#topbar h2{
+  font-size:15px;
+  font-weight:500;
+  color:#57c7ff;
+  letter-spacing:0.04em;
+  font-family:var(--font-mono),monospace;
+}
+.blink{animation:blink 1.2s step-end infinite;}
+@keyframes blink{50%{opacity:0;}}
+
+#stats{display:flex;gap:10px;}
+.stat{
+  font-size:12px;
+  color:#57c7ff;
+  background:#0d1a2e;
+  border:1px solid #1a3a5c;
+  border-radius:6px;
+  padding:5px 12px;
+  font-family:var(--font-mono),monospace;
+}
+.stat b{color:#7eefc0;}
+
+#cat-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.tab{
+  font-size:12px;
+  font-family:var(--font-mono),monospace;
+  padding:5px 14px;
+  border-radius:4px;
+  border:1px solid #1a3a5c;
+  background:#0a0f1e;
+  color:#57c7ff;
+  cursor:pointer;
+  transition:all 0.15s;
+  letter-spacing:0.03em;
+}
+.tab:hover{background:#0d1a2e;border-color:#378ADD;}
+.tab.active{background:#185FA5;color:#E6F1FB;border-color:#378ADD;}
+
+#board{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+}
+
+.card{
+  aspect-ratio:3/2;
+  border-radius:8px;
+  border:1px solid #1a3a5c;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:8px;
+  font-size:11.5px;
+  line-height:1.35;
+  transition:transform 0.12s, border-color 0.12s, background 0.12s;
+  background:#0d1a2e;
+  color:#7eaecc;
+  font-family:var(--font-mono),monospace;
+  position:relative;
+  overflow:hidden;
+  user-select:none;
+}
+.card::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 18px,rgba(87,199,255,0.03) 18px,rgba(87,199,255,0.03) 19px);
+  pointer-events:none;
+}
+.card:hover:not(.matched){
+  transform:scale(1.03);
+  border-color:#378ADD;
+}
+.card .back-sym{
+  font-size:22px;
+  color:#1a3a5c;
+}
+.card .front{display:none;width:100%;height:100%;align-items:center;justify-content:center;}
+.card.flipped .back-sym{display:none;}
+.card.flipped .front{display:flex;}
+
+.card.term-card{
+  color:#7eefc0;
+  border-color:#0f6e56;
+  background:#04120e;
+}
+.card.def-card{
+  color:#7eaecc;
+  border-color:#1a3a5c;
+  background:#0d1a2e;
+}
+.card.selected{
+  border-color:#57c7ff;
+  background:#0b1e35;
+  color:#cce8ff;
+}
+.card.matched{
+  border-color:#3B6D11;
+  background:#0d1a0b;
+  color:#7eefc0;
+  cursor:default;
+}
+.card.matched::after{
+  content:'';
+  position:absolute;
+  top:6px;right:8px;
+  width:6px;height:6px;
+  border-radius:50%;
+  background:#7eefc0;
+}
+.card.wrong{
+  border-color:#A32D2D;
+  background:#1a0808;
+  color:#f09595;
+  animation:shake 0.3s;
+}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+#msgbar{
+  margin-top:10px;
+  font-size:12px;
+  font-family:var(--font-mono),monospace;
+  color:#57c7ff;
+  min-height:18px;
+  padding-left:2px;
+}
+#msgbar.ok{color:#7eefc0;}
+#msgbar.err{color:#f09595;}
+
+#restart{
+  display:block;
+  margin:12px auto 0;
+  font-size:12px;
+  font-family:var(--font-mono),monospace;
+  padding:7px 20px;
+  background:#0a0f1e;
+  border:1px solid #1a3a5c;
+  border-radius:6px;
+  color:#57c7ff;
+  cursor:pointer;
+  letter-spacing:0.04em;
+  transition:border-color 0.15s;
+}
+#restart:hover{border-color:#378ADD;}
+
+#win{
+  display:none;
+  background:#04120e;
+  border:1px solid #0f6e56;
+  border-radius:10px;
+  padding:2.5rem 1.5rem;
+  text-align:center;
+  margin-top:12px;
+  font-family:var(--font-mono),monospace;
+}
+#win h3{font-size:18px;font-weight:500;color:#7eefc0;margin-bottom:8px;}
+#win p{font-size:13px;color:#57c7ff;}
+#win button{
+  margin-top:1rem;
+  font-size:12px;
+  font-family:var(--font-mono),monospace;
+  padding:7px 22px;
+  background:#0a0f1e;
+  border:1px solid #0f6e56;
+  border-radius:6px;
+  color:#7eefc0;
+  cursor:pointer;
+}
+</style>
+
+<div id="wrap">
+  <h2 class="sr-only">Juego de memoria temático sobre redes y Windows Server</h2>
+
+  <div id="topbar">
+    <h2>&gt; net_memory.exe <span class="blink">_</span></h2>
+    <div id="stats">
+      <div class="stat">intentos: <b id="tries">0</b></div>
+      <div class="stat">pares: <b id="pairs">0</b>/8</div>
+    </div>
+  </div>
+
+  <div id="cat-row">
+    <button class="tab active" onclick="loadCat('mixed',this)">[ mixto ]</button>
+    <button class="tab" onclick="loadCat('redes',this)">[ redes ]</button>
+    <button class="tab" onclick="loadCat('server',this)">[ win server ]</button>
+  </div>
+
+  <div id="board"></div>
+  <div id="msgbar"></div>
+  <button id="restart" onclick="restart()">// reiniciar</button>
+  <div id="win">
+    <h3>// proceso completado</h3>
+    <p id="win-p"></p>
+    <button onclick="restart()">reiniciar</button>
+  </div>
+</div>
+
+<script>
+const PAIRS = {
+  redes:[
+    {term:"Router",def:"Conecta redes distintas y enruta paquetes por IP (capa 3 OSI)"},
+    {term:"Switch",def:"Interconecta nodos en una LAN usando direcciones MAC (capa 2)"},
+    {term:"DNS",def:"Traduce nombres de dominio a direcciones IP"},
+    {term:"IP privada",def:"Dirección local (ej: 192.168.x.x), no enrutable en internet"},
+    {term:"NAT",def:"Convierte IPs privadas para compartir una única IP pública"},
+    {term:"LAN",def:"Red de área local dentro de un edificio o aula"},
+    {term:"TCP",def:"Garantiza entrega de datos mediante acuse de recibo (ACK)"},
+    {term:"Dirección MAC",def:"Identificador físico único de 48 bits grabado en la NIC"},
+    {term:"IP pública",def:"Asignada por el ISP, identificable globalmente en internet"},
+    {term:"WAN",def:"Red de área amplia; internet es el mayor ejemplo"},
+  ],
+  server:[
+    {term:"Administrador",def:"Grupo con control total sobre el sistema en Windows Server"},
+    {term:"Active Directory",def:"Gestiona usuarios, grupos y equipos de un dominio"},
+    {term:"GPO",def:"Directiva de grupo: configuraciones aplicadas de forma centralizada"},
+    {term:"Permiso lectura",def:"Permite ver archivos pero no modificarlos ni eliminarlos"},
+    {term:"Grupo local",def:"Agrupa usuarios para asignar permisos dentro de un servidor"},
+    {term:"Cuenta de usuario",def:"Identidad con nombre y contraseña para acceder al sistema"},
+    {term:"Control total",def:"Permite leer, escribir, modificar y eliminar archivos"},
+    {term:"Dominio",def:"Conjunto de equipos y usuarios administrados centralmente"},
+    {term:"Herencia",def:"Permisos de carpeta padre aplicados automáticamente a subcarpetas"},
+    {term:"Usuario invitado",def:"Cuenta con acceso muy limitado, deshabilitada por defecto"},
+  ]
+};
+
+const TOTAL=8;
+let sel=[],matched=0,tries=0,locked=false,currentPairs=[],currentCat='mixed';
+
+function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+function loadCat(cat,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  currentCat=cat;
+  let pool;
+  if(cat==='mixed') pool=shuffle([...PAIRS.redes,...PAIRS.server]).slice(0,TOTAL);
+  else pool=shuffle([...PAIRS[cat]]).slice(0,TOTAL);
+  currentPairs=pool;
+  build();
+}
+
+function build(){
+  matched=0;tries=0;sel=[];locked=false;
+  document.getElementById('tries').textContent=0;
+  document.getElementById('pairs').textContent=0;
+  setMsg('','');
+  document.getElementById('win').style.display='none';
+  document.getElementById('board').style.display='grid';
+
+  let cards=[];
+  currentPairs.forEach((p,i)=>{
+    cards.push({uid:i,type:'term',text:p.term,pair:i});
+    cards.push({uid:i+TOTAL,type:'def',text:p.def,pair:i});
+  });
+  let shuffled=shuffle(cards);
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  shuffled.forEach(c=>{
+    const el=document.createElement('div');
+    el.className='card';
+    el.dataset.pair=c.pair;
+    el.dataset.type=c.type;
+    el.innerHTML=`<div class="back-sym">?</div><div class="front">${c.text}</div>`;
+    el.addEventListener('click',()=>flip(el));
+    board.appendChild(el);
+  });
+}
+
+function flip(el){
+  if(locked||el.classList.contains('matched')||el.classList.contains('selected'))return;
+  el.classList.add('flipped','selected',el.dataset.type==='term'?'term-card':'def-card');
+  sel.push(el);
+  if(sel.length===2){
+    locked=true;
+    tries++;
+    document.getElementById('tries').textContent=tries;
+    const[a,b]=sel;
+    const ok=a.dataset.type!==b.dataset.type&&a.dataset.pair===b.dataset.pair;
+    if(ok){
+      setTimeout(()=>{
+        [a,b].forEach(e=>{e.classList.remove('selected','term-card','def-card');e.classList.add('matched');});
+        matched++;
+        document.getElementById('pairs').textContent=matched;
+        setMsg('// par encontrado','ok');
+        sel=[];locked=false;
+        if(matched===TOTAL)showWin();
+      },350);
+    } else {
+      setMsg('// no coinciden — reintentando...','err');
+      a.classList.add('wrong');b.classList.add('wrong');
+      setTimeout(()=>{
+        [a,b].forEach(e=>{
+          e.classList.remove('flipped','selected','wrong','term-card','def-card');
+        });
+        sel=[];locked=false;
+        setMsg('','');
+      },900);
+    }
+  }
+}
+
+function setMsg(txt,cls){
+  const m=document.getElementById('msgbar');
+  m.textContent=txt;
+  m.className='';
+  if(cls)m.classList.add(cls);
+}
+
+function showWin(){
+  document.getElementById('board').style.display='none';
+  document.getElementById('win').style.display='block';
+  document.getElementById('win-p').textContent=tries+' intentos · '+TOTAL+' pares. '+(tries<=TOTAL+2?'Rendimiento óptimo.':'Seguí practicando.');
+}
+
+function restart(){
+  const active=document.querySelector('.tab.active');
+  const cats=['mixed','redes','server'];
+  const tabs=document.querySelectorAll('.tab');
+  let cat='mixed';
+  tabs.forEach((t,i)=>{if(t===active)cat=cats[i];});
+  loadCat(cat,active);
+}
+
+loadCat('mixed',document.querySelector('.tab.active'));
+</script>
